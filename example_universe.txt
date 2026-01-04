@@ -1,0 +1,76 @@
+# Example Trading Universe
+# Add one ticker per line
+# Lines starting with # are ignored
+
+# Technology
+AAPL
+MSFT
+NVDA
+AMD
+GOOGL
+META
+CRM
+ADBE
+
+# Financials
+JPM
+BAC
+GS
+MS
+V
+MA
+
+# Healthcare
+UNH
+JNJ
+LLY
+ABBV
+TMO
+
+# Consumer Discretionary
+AMZN
+TSLA
+HD
+NKE
+SBUX
+
+# Industrials
+BA
+CAT
+GE
+UPS
+LMT
+
+# Energy
+XOM
+CVX
+COP
+SLB
+
+# Consumer Staples
+PG
+KO
+PEP
+WMT
+COST
+
+# Utilities
+NEE
+DUK
+SO
+
+# Real Estate
+AMT
+PLD
+EQIX
+
+# Materials
+LIN
+APD
+FCX
+
+# Communication Services
+DIS
+NFLX
+T
+VZ

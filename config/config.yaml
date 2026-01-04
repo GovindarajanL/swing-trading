@@ -1,0 +1,226 @@
+# Swing Trading System Configuration
+# Version: 1.0
+# Date: 2026-01-04
+
+# Account Settings
+account:
+  initial_value: 100000  # Starting account value in USD
+  max_concurrent_positions: 10
+  max_sector_concentration: 3  # Max positions per sector
+  max_correlated_positions_pct: 50  # Max % in correlated stocks (>0.7 correlation)
+
+# Risk Management
+risk:
+  standard_risk_pct: 1.0  # Standard risk per trade (%)
+  aplus_risk_pct: 2.0     # A+ setup risk per trade (%)
+
+  # Regime-based risk adjustment
+  regime_risk:
+    bullish: 1.0          # Multiplier for bullish regime
+    mixed: 0.5            # Multiplier for mixed regime
+    bearish: 0.5          # Multiplier for bearish regime (or 0 for no trades)
+
+  # Drawdown circuit breaker
+  drawdown_thresholds:
+    normal: 10            # 0-10% drawdown: normal operations
+    reduced: 15           # 10-15% drawdown: reduce to 0.5% risk
+    halt: 15              # >15% drawdown: halt new entries
+
+# Market Regime Filter (Layer 1)
+market_regime:
+  indices:
+    - SPY
+    - QQQ
+  ma_period: 50           # Moving average period for regime determination
+  check_time: "16:00"     # Market close time (ET)
+
+# Sector Strength Filter (Layer 2)
+sector_strength:
+  sector_etfs:
+    Technology: XLK
+    Financials: XLF
+    Healthcare: XLV
+    Consumer Discretionary: XLY
+    Industrials: XLI
+    Energy: XLE
+    Consumer Staples: XLP
+    Utilities: XLU
+    Real Estate: XLRE
+    Materials: XLB
+    Communication Services: XLC
+
+  ma_period: 50
+  outperformance_period: 20  # Days for relative strength calculation
+  minimum_outperformance: 0  # Minimum % outperformance vs SPY (0 = any positive)
+
+# Stock Selection Criteria (Layer 3)
+stock_selection:
+  # Trading universe
+  min_market_cap: 2_000_000_000      # $2B minimum
+  min_avg_volume: 500_000             # 500K shares minimum (20-day avg)
+  max_bid_ask_spread_pct: 0.5        # Maximum 0.5% spread
+
+  # Trend requirements
+  trend_ma_period: 50
+  long_term_ma_period: 200           # For golden cross detection
+
+  # RSI requirements
+  rsi_period: 14
+  rsi_min: 35
+  rsi_max: 55
+  rsi_optimal_min: 40                # For A+ setups
+  rsi_optimal_max: 50
+
+  # Volume confirmation
+  volume_avg_period: 20
+  volume_multiplier_breakout: 1.5    # For breakout entries
+  volume_multiplier_strong: 2.0      # For A+ setups
+
+  # Exclusions
+  earnings_blackout_days: 14         # Days before earnings to avoid
+  exclude_penny_stocks: true
+  exclude_etfs: true
+
+# Entry Trigger Criteria
+entry_triggers:
+  # Trigger types
+  enable_breakout_trigger: true      # Price breaks above previous day high
+  enable_ma_reclaim_trigger: true    # Price reclaims key MA
+
+  # Key moving averages for reclaim
+  key_mas: [20, 50]
+
+  # Volume confirmation
+  volume_confirmation_required: true
+  volume_confirmation_window: 2      # Days to confirm volume spike
+
+  # Execution timing
+  avoid_first_minutes: 15            # Avoid first 15 min of trading
+  avoid_last_minutes: 15             # Avoid last 15 min of trading
+  market_open: "09:30"
+  market_close: "16:00"
+
+# A+ Setup Criteria
+aplus_criteria:
+  min_criteria_met: 4                # Must meet at least 4 of 7 criteria
+
+  criteria:
+    bounce_off_50ma_tolerance_pct: 2.0       # Within 2% of 50 MA
+    golden_cross_required: true               # 50 MA > 200 MA
+    sector_outperformance_min_pct: 3.0       # Sector beats SPY by 3%+
+    rsi_optimal_range: [40, 50]              # RSI in optimal zone
+    volume_multiplier_min: 2.0               # Volume >2x average
+    distance_from_52wk_high_pct: 10.0        # Within 10% of 52-week high
+    earnings_beat_with_guidance: false        # Requires manual verification
+
+# Stop Loss Configuration
+stop_loss:
+  method: "atr"                      # ATR-based stops
+  atr_period: 14
+  atr_multiplier: 1.0                # 1x ATR below swing low
+
+  order_type: "stop_limit"
+  limit_offset_pct: 0.5              # Limit 0.5% below stop price
+
+  # Stop cannot be moved lower after entry
+  allow_trailing_higher: true
+  allow_moving_lower: false
+
+# Profit Targets and Exit Strategy
+exit_strategy:
+  # Two-stage exit
+  target1_position_pct: 50           # Exit 50% at Target 1
+  target1_r_multiple: 2.0            # Target 1 at 2R
+
+  # Target 2 trailing stop
+  target2_ema_period: 20             # Trail with 20-day EMA
+  target2_check_time: "close"        # Check at market close only
+
+  # Time stop (dead trade exit)
+  time_stop_enabled: true
+  time_stop_days: 10                 # Calendar days
+  time_stop_min_profit_r: 1.0        # Exit if profit < 1R after 10 days
+
+  # Gap handling
+  gap_threshold_pct: 5.0             # Consider full exit on >5% favorable gap
+
+# Risk Exclusions and Special Conditions
+exclusions:
+  # News and event blackouts
+  blackout_before_fomc_hours: 48
+  blackout_before_major_economic_hours: 24
+  blackout_before_earnings_hours: 24
+
+  # Major economic releases (add dates manually)
+  major_economic_events:
+    - CPI
+    - NFP
+    - GDP
+    - FOMC
+
+# Data Settings
+data:
+  provider: "yfinance"               # yfinance, alpha_vantage, broker_api
+  cache_enabled: true
+  cache_dir: "data/cache"
+  cache_expiry_hours: 24
+
+  # API keys (set in environment variables or secrets.yaml)
+  alpha_vantage_key: ""
+  polygon_key: ""
+
+# Backtesting Settings
+backtesting:
+  start_date: "2023-01-01"
+  end_date: "2024-12-31"
+  initial_capital: 100000
+  commission_per_share: 0.005        # $0.005 per share
+  slippage_pct: 0.1                  # 0.1% slippage assumption
+
+  # Walk-forward analysis
+  optimization_period_months: 12
+  test_period_months: 6
+
+  # Minimum sample size
+  min_trades_required: 100
+
+# Performance Tracking
+tracking:
+  log_directory: "logs"
+  trade_log_file: "trade_log.csv"
+  performance_db: "logs/performance.db"
+
+  # Review frequency
+  daily_review: true
+  weekly_review: true
+  monthly_review: true
+  quarterly_review: true
+
+# Notifications
+notifications:
+  enabled: false
+  method: "telegram"                 # telegram, email, console
+  telegram_token: ""                 # Set in environment variable
+  telegram_chat_id: ""
+
+  notify_on:
+    - setup_found
+    - entry_filled
+    - stop_hit
+    - target_hit
+    - daily_summary
+
+# Broker Integration (Future)
+broker:
+  name: "schwab"                     # schwab, interactive_brokers, td_ameritrade
+  paper_trading: true
+  api_key: ""                        # Set in environment variable
+  api_secret: ""
+  account_number: ""
+
+# Logging
+logging:
+  level: "INFO"                      # DEBUG, INFO, WARNING, ERROR
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "logs/system.log"
+  console: true
